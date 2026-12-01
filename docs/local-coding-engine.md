@@ -585,8 +585,11 @@ $M provider models ollama       # 刷新模型列表
 
 ### 10.3 原始基准数据
 
-原始结果 JSON 和运行日志未提交到仓库（体积大且与机器绑定）。可复现的部分都在 `tools/`：
+原始结果 JSON 和运行日志未提交到仓库（体积大且与机器绑定）。可复现的部分都在 `tools/` 和 `bench/`：
 
+- `bench/round1.py`：第一轮 8 道编程题的题目、判分与速度基准
+- `bench/round2_tasks.py`：第二轮 5 道 hard 题的定义与 unittest
+- `bench/round2_run.py`：第二轮的四模型运行器
 - `tools/classifier_test.py`：分类器 10 条命令的判定与延迟
 - `tools/routing_stats.py`：magpie 路由日志的 P50 / P95 / tok/s 统计
 - `tools/omlx/bench_chat.py`：oMLX 的 TTFT 与 decode 吞吐

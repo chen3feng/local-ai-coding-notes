@@ -90,6 +90,10 @@ $M use offline     # 或 $M use online
 docs/
   local-coding-engine.md     # 完整调研报告：排障、配置、选型、基准
   bonsai-2.5-27b.md          # Ternary Bonsai 2.5 27B 的独立评估（结论：不接入）
+bench/
+  round1.py                  # 第一轮：速度基准 + 8 道编程题（含判分）
+  round2_tasks.py            # 第二轮：5 道 hard 题的定义与测试
+  round2_run.py              # 第二轮：四个模型的运行器
 tools/
   classifier_test.py         # 用 10 条命令测分类器的误判率与延迟
   routing_stats.py           # 统计 magpie 路由日志（由本地 35B 生成）
