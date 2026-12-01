@@ -1,0 +1,16 @@
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# model weights and packs (never commit)
+pack/
+*.safetensors
+*.gguf
+models/
+
+# local logs and data
+*.log
+routing/
+.env
