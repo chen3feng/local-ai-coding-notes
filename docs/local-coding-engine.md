@@ -2,7 +2,7 @@
 
 > Claude Code + magpie + oMLX 的混合 / 离线部署实践
 
-- 日期：2026-11-24 ~ 2026-11-25
+- 日期：2026-11-24 ~ 2026-12-02
 - 机器：MacBook Pro M4 Pro（20 核 GPU）/ 48GB 统一内存
 - 系统：macOS 27（Darwin 27.0.0）
 - 软件栈：Claude Code 2.1.330 / magpie（本地网关 `127.0.0.1:3425`）/ oMLX 0.8.3 + Splash 1.6.0 / Ollama 0.40.17
@@ -404,6 +404,44 @@ M4 Pro 实测（vision pack，自带 runtime）：
 对比 oMLX 上的 `Qwen3.6-35B-A3B`（decode 124 tok/s、prefill 915 tok/s、22.7GB）：Bonsai 内存只要一半，但慢 5–7 倍，且没有 OpenAI 兼容服务、接不进 magpie。**除非内存吃紧，否则不值得换。**
 
 完整评估（下载、复现步骤、benchmark 表）见 [bonsai-2.5-27b.md](bonsai-2.5-27b.md)。
+
+### 6.6 NVIDIA Nemotron 3.5 Lightning（云端免费端点，2026-12-02 实测）
+
+`opencode-zen/nemotron-3.5-lightning-free`，经 magpie 调用。元数据：上下文 **262144**、最大输出 262144、**纯文本**（不支持图像）。输入约 1.5–1.7K token（含 magpie 注入的系统提示）。
+
+| 用例 | 耗时 | 输出 tokens | 其中思考 | 结果 |
+| --- | ---: | ---: | ---: | --- |
+| 身份问答 | 5.3s | 32 | 32 | 正确 |
+| `top_k_frequent` 编码题 | 3.6s | 279 | 163（58%） | 正确，`Counter(...).most_common(k)` 简洁 |
+| 工具调用探针 | 1.5s | — | 有 thinking 块 | `stop_reason=tool_use`，参数正确 |
+| 104 行 CLI（`max_tokens=4000`） | 38.9s | 2675 | 1754（66%） | 可运行，表格输出正确 |
+| 同一题（`max_tokens=1500`） | 24.6s | **0** | 全部 | **HTTP 502，空回复** |
+
+吞吐约 **69–76 tok/s**（含思考），本机 35B 是 148 tok/s。
+
+**关键失败模式：思考 token 与输出共享预算。** 预算给小了，它会把整个输出额度花在 reasoning 上，正文一个字不吐。magpie 路由日志原文：
+
+```text
+OpenCode Zen: an empty reply (the model answered nothing; try again)
+— cut at its length, the whole output spent on reasoning
+(the request's limit was 1500 tokens: raise max_tokens in the agent,
+or ask for less reasoning)
+```
+
+对 agent 来说这比报错更坑：表现为“模型没反应”。另外思考稳定占输出的 58–66%，延迟和 token 有一大半不产出代码。
+
+**定位**：
+
+| 角色 | 合适吗 | 理由 |
+| --- | :---: | --- |
+| Claude Code 主模型 | ⚠️ 可以，需调参 | 262K 上下文 + 代码质量好；`max_tokens` 必须 ≥ 4000，否则随机 502 |
+| 离线主模型 | ❌ | 云端，断网即废 |
+| Auto 模式分类器 | ❌ | 会思考、3.6s 起；本地 `llama3.2:3b` 热态 36–74ms |
+| 长文档 / 大仓库问答 | ✅ 最合适 | 262K 上下文是相对本地模型的最大优势 |
+
+**其他注意点**：免费端点有速率限制，且通常保留对话数据用于训练——不要喂私有代码，这点和本地 35B 是本质区别。指令跟随略有超调（要求“80 行以内”，实际 88 行非空）。
+
+**结论**：适合“偶尔扔一个超大文件或整个仓库进去提问”的场景，不适合日常交互式改代码；要当主模型，先把 `max_tokens` 抬到 4K 以上。
 
 ---
 
