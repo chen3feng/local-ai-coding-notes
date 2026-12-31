@@ -90,6 +90,7 @@ $M use offline     # 或 $M use online
 docs/
   local-coding-engine.md     # 完整调研报告：排障、配置、选型、基准
   bonsai-2.5-27b.md          # Ternary Bonsai 2.5 27B 的独立评估（结论：不接入）
+  qwen4-35b-a3b-mac-6bit-2026-12-31.md  # Qwen4-35B-A3B 6-bit + Splash 实测（round3 难题）
 bench/
   round1.py                  # 第一轮：速度基准 + 8 道编程题（含判分）
   round2_tasks.py            # 第二轮：5 道 hard 题的定义与测试
